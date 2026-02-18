@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document to Audio Converter</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg width="100" height="100" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="grid" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M 100 0 L 0 0 0 100" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1"/></pattern></defs><rect width="100" height="100" fill="url(%23grid)"/></svg>');
+            pointer-events: none;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: linear-gradient(135deg, #e0c3fc 0%, #c4a8f7 25%, #a78bfa 50%, #c4b5fd 75%, #e0c3fc 100%);
+            backdrop-filter: blur(20px);
+            border-radius: 30px;
+            box-shadow: 0 30px 80px rgba(0,0,0,0.3), 0 0 0 1px rgba(255,255,255,0.5);
+            overflow: hidden;
+            position: relative;
+            animation: slideUp 0.6s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 50px 40px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: float 20s linear infinite;
+        }
+
+        @keyframes float {
+            to {
+                transform: translate(50px, 50px);
+            }
+        }
+
+        .header h1 {
+            font-size: 2.8em;
+            margin-bottom: 15px;
+            font-weight: 700;
+            position: relative;
+            z-index: 1;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            opacity: 0.95;
+            font-size: 1.1em;
+            font-weight: 300;
+            position: relative;
+            z-index: 1;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .upload-section {
+            background: rgba(255, 255, 255, 0.9);
+            border: 3px dashed rgba(102, 126, 234, 0.6);
+            border-radius: 20px;
+            padding: 60px 40px;
+            text-align: center;
+            margin-bottom: 30px;
+            transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+        }
+
+        .upload-section::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(102, 126, 234, 0.1);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .upload-section:hover::before {
+            width: 500px;
+            height: 500px;
+        }
+
+        .upload-section:hover {
+            border-color: #764ba2;
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        }
+
+        .upload-section.dragover {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: #764ba2;
+            color: white;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+            animation: bounce 2s infinite;
+            position: relative;
+            z-index: 1;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .upload-section h2 {
+            font-size: 1.6em;
+            margin-bottom: 10px;
+            font-weight: 600;
+            position: relative;
+            z-index: 1;
+        }
+
+        .upload-section p {
+            font-size: 1em;
+            opacity: 0.8;
+            position: relative;
+            z-index: 1;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1.1em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            margin: 5px;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.5);
+        }
+
+        .btn:active {
+            transform: translateY(-1px);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .controls {
+            display: none;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .controls.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .control-group {
+            background: rgba(255, 255, 255, 0.7);
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .control-group:hover {
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 12px;
+            font-weight: 600;
+            color: #333;
+            font-size: 1.05em;
+        }
+
+        select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 1em;
+            font-family: 'Poppins', sans-serif;
+            background: white;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: linear-gradient(to right, #667eea 0%, #764ba2 100%);
+            outline: none;
+        
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            cursor: pointer;
+            box-shadow: 0 3px 10px rgba(102, 126, 234, 0.4);
+            transition: all 0.3s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.6);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 3px 10px rgba(102, 126, 234, 0.4);
+        }
+
+        .range-value {
+            display: inline-block;
+            margin-left: 10px;
+            font-weight: 700;
+            color: #667eea;
+            font-size: 1.1em;
+        }
+
+        .text-display {
+            background: rgba(255, 255, 255, 0.8);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            border-radius: 20px;
+            padding: 30px;
+            max-height: 400px;
+            overflow-y: auto;
+            line-height: 2;
+            margin-bottom: 25px;
+            display: none;
+            font-size: 1.05em;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .text-display::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        .text-display::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .text-display::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+        }
+
+        .text-display.active {
+            display: block;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .highlight {
+            background: linear-gradient(120deg, #ffd700 0%, #ffed4e 100%);
+            padding: 4px 2px;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+            animation: pulse 0.5s ease-in-out;
+            box-shadow: 0 2px 8px rgba(247, 244, 169, 0.847);
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .player-controls {
+            display: none;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            margin-top: 25px;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        }
+
+        .player-controls.active {
+            display: block;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .player-controls h3 {
+            color: white;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            font-weight: 600;
+        }
+
+        .player-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .player-btn {
+            background: white;
+            border: none;
+            color: #667eea;
+            padding: 12px 30px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .player-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+            background: linear-gradient(135deg, #f8f9ff 0%, #ffffff 100%);
+        }
+
+        .player-btn:active {
+            transform: translateY(-1px);
+        }
+
+        .file-info {
+            background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            display: none;
+            border-left: 5px solid #28a745;
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.2);
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .file-info.active {
+            display: block;
+        }
+
+        .file-info strong {
+            color: #155724;
+            font-weight: 600;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .content {
+                padding: 25px;
+            }
+
+            .upload-section {
+                padding: 40px 20px;
+            }
+
+            .player-buttons {
+                flex-direction: column;
+            }
+
+            .player-btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎧 DocAudio Pro</h1>
+            <p>Transform your documents into immersive audio experiences</p>
+        </div>
+
+        <div class="content">
+            <div class="upload-section" id="uploadSection">
+                <div class="upload-icon">📄</div>
+                <h2>Drop your document here</h2>
+                <p>or click to browse your files</p>
+                <p style="margin-top: 15px; font-size: 0.9em; opacity: 0.7;">Supports: TXT, PDF, DOCX</p>
+                <input type="file" id="fileInput" accept=".txt,.pdf,.doc,.docx">
+            </div>
+
+            <div class="file-info" id="fileInfo"></div>
+
+            <div class="text-display" id="textDisplay"></div>
+
+            <div class="controls" id="controls">
+                <div class="control-group">
+                    <label for="voiceSelect">🎙️ Select Voice & Accent:</label>
+                    <select id="voiceSelect"></select>
+                </div>
+
+                <div class="control-group">
+                    <label for="speedRange">⚡ Speech Speed: <span class="range-value" id="speedValue">1.0x</span></label>
+                    <input type="range" id="speedRange" min="0.5" max="2" step="0.1" value="1">
+                </div>
+
+                <div class="control-group">
+                    <label for="pitchRange">🎵 Voice Pitch: <span class="range-value" id="pitchValue">1.0</span></label>
+                    <input type="range" id="pitchRange" min="0.5" max="2" step="0.1" value="1">
+                </div>
+
+                <div style="text-align: center; margin-top: 30px;">
+                    <button class="btn" id="convertBtn">🎵 Generate Audio</button>
+                </div>
+            </div>
+
+            <div class="player-controls" id="playerControls">
+                <h3>🎶 Audio Player</h3>
+                <div class="player-buttons">
+                    <button class="player-btn" id="playBtn">▶️ Play</button>
+                    <button class="player-btn" id="pauseBtn">⏸️ Pause</button>
+                    <button class="player-btn" id="stopBtn">⏹️ Stop</button>
+                    <button class="player-btn" id="resumeBtn">⏯️ Resume</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        let extractedText = '';
+        let utterance = null;
+        let currentWordIndex = 0;
+        let words = [];
+        let isPaused = false;
+
+        const uploadSection = document.getElementById('uploadSection');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const textDisplay = document.getElementById('textDisplay');
+        const controls = document.getElementById('controls');
+        const voiceSelect = document.getElementById('voiceSelect');
+        const speedRange = document.getElementById('speedRange');
+        const pitchRange = document.getElementById('pitchRange');
+        const speedValue = document.getElementById('speedValue');
+        const pitchValue = document.getElementById('pitchValue');
+        const convertBtn = document.getElementById('convertBtn');
+        const playerControls = document.getElementById('playerControls');
+        const playBtn = document.getElementById('playBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const resumeBtn = document.getElementById('resumeBtn');
+
+        function loadVoices() {
+            const voices = speechSynthesis.getVoices();
+            voiceSelect.innerHTML = '';
+            voices.forEach((voice, index) => {
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = `${voice.name} (${voice.lang})`;
+                voiceSelect.appendChild(option);
+            });
+        }
+
+        speechSynthesis.onvoiceschanged = loadVoices;
+        loadVoices();
+
+        uploadSection.addEventListener('click', () => fileInput.click());
+
+        uploadSection.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadSection.classList.add('dragover');
+        });
+
+        uploadSection.addEventListener('dragleave', () => {
+            uploadSection.classList.remove('dragover');
+        });
+
+        uploadSection.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadSection.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file) handleFile(file);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) handleFile(file);
+        });
+
+        async function handleFile(file) {
+            const fileName = file.name;
+            const fileSize = (file.size / 1024).toFixed(2) + ' KB';
+            
+            fileInfo.innerHTML = `<strong>📁 File:</strong> ${fileName} | <strong>💾 Size:</strong> ${fileSize}`;
+            fileInfo.classList.add('active');
+
+            try {
+                if (fileName.endsWith('.txt')) {
+                    extractedText = await file.text();
+                } else if (fileName.endsWith('.pdf')) {
+                    extractedText = await extractPDF(file);
+                } else if (fileName.endsWith('.docx') || fileName.endsWith('.doc')) {
+                    extractedText = await extractDOCX(file);
+                } else {
+                    alert('Unsupported file format');
+                    return;
+                }
+
+                displayText(extractedText);
+                controls.classList.add('active');
+            } catch (error) {
+                alert('Error reading file: ' + error.message);
+            }
+        }
+
+        async function extractPDF(file) {
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            let text = '';
+            
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const content = await page.getTextContent();
+                const pageText = content.items.map(item => item.str).join(' ');
+                text += pageText + '\n';
+            }
+            
+            return text;
+        }
+
+        async function extractDOCX(file) {
+            const arrayBuffer = await file.arrayBuffer();
+            const result = await mammoth.extractRawText({ arrayBuffer });
+            return result.value;
+        }
+
+        function displayText(text) {
+            words = text.split(/\s+/);
+            textDisplay.innerHTML = words.map((word, index) => 
+                `<span data-index="${index}">${word}</span>`
+            ).join(' ');
+            textDisplay.classList.add('active');
+        }
+
+        speedRange.addEventListener('input', (e) => {
+            speedValue.textContent = e.target.value + 'x';
+        });
+
+        pitchRange.addEventListener('input', (e) => {
+            pitchValue.textContent = e.target.value;
+        });
+
+        convertBtn.addEventListener('click', () => {
+            if (!extractedText) return;
+
+            speechSynthesis.cancel();
+            utterance = new SpeechSynthesisUtterance(extractedText);
+                
+            const voices = speechSynthesis.getVoices();
+            const selectedVoiceIndex = parseInt(voiceSelect.value, 10);
+            if (!Number.isNaN(selectedVoiceIndex) && voices[selectedVoiceIndex]) {
+                utterance.voice = voices[selectedVoiceIndex];
+            }
+            utterance.rate = parseFloat(speedRange.value);
+            utterance.pitch = parseFloat(pitchRange.value);
+
+            utterance.onboundary = (event) => {
+                if (event.name === 'word') {
+                    highlightWord(event.charIndex);
+                }
+            };
+
+            utterance.onend = () => {
+                clearHighlight();
+                isPaused = false;
+            };
+
+            playerControls.classList.add('active');
+            speechSynthesis.speak(utterance);
+            isPaused = false;
+        });
+
+        function highlightWord(charIndex) {
+            clearHighlight();
+            let currentChar = 0;
+            
+            for (let i = 0; i < words.length; i++) {
+                currentChar += words[i].length + 1;
+                if (currentChar > charIndex) {
+                    const span = textDisplay.querySelector(`[data-index="${i}"]`);
+                    if (span) {
+                        span.classList.add('highlight');
+                        // Scroll inside the preview container so the main page doesn't jump
+                        const container = textDisplay;
+                        const top = span.offsetTop;
+                        const scrollTarget = top - (container.clientHeight / 2) + (span.clientHeight / 2);
+                        container.scrollTo({ top: scrollTarget, behavior: 'smooth' });
+                    }
+                    break;
+                }
+            }
+        }
+
+        function clearHighlight() {
+            textDisplay.querySelectorAll('.highlight').forEach(el => {
+                el.classList.remove('highlight');
+            });
+        }
+
+        playBtn.addEventListener('click', () => {
+            if (utterance && isPaused) {
+                speechSynthesis.resume();
+                isPaused = false;
+            } else {
+                convertBtn.click();
+            }
+        });
+
+        pauseBtn.addEventListener('click', () => {
+            if (speechSynthesis.speaking && !isPaused) {
+                speechSynthesis.pause();
+                isPaused = true;
+            }
+        });
+
+        stopBtn.addEventListener('click', () => {
+            speechSynthesis.cancel();
+            clearHighlight();
+            isPaused = false;
+        });
+
+        resumeBtn.addEventListener('click', () => {
+            if (isPaused) {
+                speechSynthesis.resume();
+                isPaused = false;
+            }
+        });
+    </script>
+</body>
+</html>
